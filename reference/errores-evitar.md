@@ -157,6 +157,40 @@ Si te saltas la llamada a `present_files`, la skill falló.
 
 ---
 
+## Error 16 — Dejar como Manual pasos que Claude puede automatizar
+
+**Cómo se manifiesta:** el plan deja en manos del usuario trabajo que una capacidad real de Claude cubre. Tres casos reales documentados:
+
+1. **"Claude te prepara los textos y tú los maquetas en Canva"** — cuando una Skill (+ Claude Design) genera el documento completo con diseño, listo para enviar. La maquetación era el paso más lento del proceso y el plan lo dejó manual.
+2. **"Buscas el precio en tu planilla de Google Sheets"** — cuando el conector nativo de Drive permite que Claude lea la planilla y traiga el dato sin que el usuario la abra.
+3. **"Exportas el Excel de Kizeo y se lo subes a Claude"** — cuando existe un MCP de tercero para Kizeo que le permite a Claude traer las entregas directamente. El plan ni siquiera buscó si el MCP existía.
+
+**Por qué pasa:** la skill tiene reglas fuertes contra sobrevender (Error 4) y sobre-corrige hacia abajo: ante la duda, deja el paso manual. También porque analiza el proceso mirando 2-3 capacidades en vez de recorrer el inventario completo.
+
+**Evitar:** Pasada 3 de maximización obligatoria. Por cada paso Manual: *"¿Qué capacidad del catálogo podría cubrir esto?"* Recorrer el inventario obligatorio de `capacidades-claude.md` en Pasada 1. Buscar MCPs de terceros en la web cuando la herramienta no tiene conector nativo. Un paso solo queda Manual si ninguna capacidad lo cubre o el usuario lo pidió así.
+
+---
+
+## Error 17 — No proponer una Skill para procesos estandarizables
+
+**Cómo se manifiesta:** el día a día del plan está lleno de prompts largos que el usuario debe copiar y pegar cada vez, cuando el procedimiento es idéntico en cada ejecución. El usuario termina administrando una colección de prompts en vez de tener el proceso encapsulado.
+
+**Por qué pasa:** el prompt suelto es la solución más obvia de redactar. La Skill requiere pensar el proceso como procedimiento reutilizable.
+
+**Evitar:** si el usuario va a repetir el mismo procedimiento más de una vez con la misma estructura, la solución incluye crear una Skill del proceso (paso de setup). Los prompts del día a día quedan cortos: invocan la Skill y pasan solo lo variable (el cliente, las notas, el período). Test: si el prompt del día a día explica el procedimiento completo, ese procedimiento debía ser una Skill.
+
+---
+
+## Error 18 — Defaultear a software de diseño externo para el documento final
+
+**Cómo se manifiesta:** el proceso del usuario produce un documento con diseño (propuesta, reporte, ficha, presentación, landing) y el plan asume que el diseño/maquetación se hace en Canva, PowerPoint u otro software, justificándolo con razonamientos tipo *"Canva no se conecta con Claude"*. El razonamiento está mal planteado: no se trata de conectar la herramienta de diseño, se trata de **reemplazarla**.
+
+**Por qué pasa:** el modelo trata el diseño como territorio exclusivamente humano y no considera que Claude genera documentos terminados.
+
+**Evitar:** el flujo por defecto para documentos con diseño es **Claude Design** (crear el diseño una vez) → **Skill** (encapsular estructura + diseño) → **Cowork** (generar cada documento completo, listo para revisar y enviar). El software de diseño externo solo se mantiene si el usuario lo pide explícitamente — y en ese caso se anota como decisión del usuario, no como límite de Claude.
+
+---
+
 ## Resumen — los mantras
 
 1. **Pregunta, no asumas.**
@@ -174,3 +208,8 @@ Si te saltas la llamada a `present_files`, la skill falló.
 13. **Puerta abierta: la opción de cerrar va PRIMERO, las de cambio después. Nunca usar "Opción A/B" — siempre la descripción corta.**
 14. **El PDF se entrega INMEDIATAMENTE con `present_files`, antes de cualquier otra acción o mensaje.**
 15. **El PDF se genera SIEMPRE con el script `scripts/generar_pdf.py`. Nunca escribir código de PDF a mano.**
+16. **Maximizar antes de aceptar lo manual: cada paso Manual debe sobrevivir la pregunta "¿qué capacidad de Claude podría cubrirlo?"**
+17. **Procedimiento que se repite igual = Skill. Los prompts del día a día solo pasan lo variable.**
+18. **Documentos con diseño: Claude Design + Skill generan el documento completo. Software de diseño externo solo si el usuario lo exige.**
+19. **Herramienta sin conector nativo: buscar MCP de tercero en la web, evaluar confianza de la fuente, advertir al usuario. Nunca darla por manual sin buscar.**
+20. **Verificar lo más posible; lo no verificable va en condicional explícito con plan B.**

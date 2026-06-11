@@ -34,6 +34,8 @@ Ejemplos:
 
 **Cuándo usar**: la mayoría de los pasos automatizables caen aquí. Es lo más común y lo más confiable.
 
+**Chat o Cowork**: Chat es el compañero de *pensamiento* (analizar, redactar algo puntual, investigar); Cowork es el compañero de *ejecución* (archivos, conectores, Skills, tableros, tareas programadas). Si el paso ejecuta trabajo recurrente sobre archivos o herramientas, es Cowork. Si es puro análisis o redacción puntual, puede ser Chat.
+
 **Cómo marcarlo en el PDF**: con la etiqueta **Asistido (Chat)** o **Asistido (Cowork)**, según dónde corra.
 
 ---

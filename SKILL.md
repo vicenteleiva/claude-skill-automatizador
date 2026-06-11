@@ -1,90 +1,11 @@
 ---
 name: automatizador
-description: Activar SIEMPRE que el usuario quiera optimizar, automatizar o mejorar un proceso de su trabajo con Claude. Triggers obvios "quiero automatizar X", "cómo optimizo X con Claude", "me ayudas a hacer X más rápido", "tengo un proceso que quiero mejorar con IA", "aplica Claude a mi trabajo". Triggers menos obvios cualquier conversación donde el usuario describa una pega manual recurrente que le quita tiempo, o pregunte qué puede hacer con Claude en su trabajo. La skill guía al usuario en 4 fases (recopilación, descubrimiento del problema, propuesta de opciones, entrega de PDF con paso a paso) hasta entregar un plan ejecutable y validado para optimizar el proceso. Usa solo capacidades reales de Claude Chat, Cowork y Claude Code para instalación de MCPs. NO usar para tareas puntuales sin proceso definido, ni cuando el usuario pide construir software a medida, infraestructura propia, o flujos externos tipo Zapier o n8n.
+description: Activar SIEMPRE que el usuario quiera optimizar, automatizar o mejorar un proceso de su trabajo con Claude. Triggers obvios "quiero automatizar X", "cómo optimizo X con Claude", "me ayudas a hacer X más rápido", "tengo un proceso que quiero mejorar con IA", "aplica Claude a mi trabajo". Triggers menos obvios cualquier conversación donde el usuario describa una pega manual recurrente que le quita tiempo, o pregunte qué puede hacer con Claude en su trabajo. La skill guía al usuario en 4 fases (recopilación, descubrimiento del problema, propuesta de opciones, entrega de PDF con paso a paso) hasta entregar un plan ejecutable y validado para optimizar el proceso. Usa solo capacidades reales de Claude Chat, Cowork, Claude Design y Claude Code para instalación de MCPs. NO usar para tareas puntuales sin proceso definido, ni cuando el usuario pide construir software a medida, infraestructura propia, o flujos externos tipo Zapier o n8n.
 ---
 
 # Automatizador
 
-Guía a cualquier usuario a optimizar un proceso de su trabajo usando capacidades reales de Claude Chat, Cowork y (limitado a instalación de MCPs) Claude Code. Al final entrega un PDF con el plan ejecutable.
-
----
-
-## Pre-flight — Verificación de actualización (OBLIGATORIO, ANTES DE TODO)
-
-**Esta verificación corre SIEMPRE antes de Fase 0. No se salta. No se pospone. No se anuncia ruidosamente al usuario si no hay update.**
-
-La skill vive en el repo público [github.com/vicenteleiva/claude-skill-automatizador](https://github.com/vicenteleiva/claude-skill-automatizador). Cada conversación nueva debe verificar si hay una versión más reciente y, si la hay, ofrecer al usuario actualizarla antes de empezar el flujo.
-
-### Procedimiento exacto
-
-1. **Ejecuta el script de chequeo.** Antes de cualquier otra acción, antes incluso del saludo de Fase 0:
-
-   ```bash
-   bash {RUTA_A_LA_SKILL}/scripts/check_update.sh
-   ```
-
-   El script imprime un JSON en stdout. El exit code te dice qué pasó:
-
-   - `0` → `status: up_to_date` — estás al día, continúa silenciosamente a Fase 0.
-   - `1` → `status: update_available` — hay versión nueva, ejecuta el flujo de update abajo.
-   - `2` → `status: error` — sin red o repo inaccesible, **continúa silenciosamente a Fase 0** (no molestes al usuario por un problema de conectividad).
-
-2. **Si el status es `up_to_date` o `error`:** no digas nada al usuario sobre la verificación. Salta directo a Fase 0.
-
-3. **Si el status es `update_available`:** ejecuta el flujo de update antes de Fase 0.
-
-### Flujo de update (solo cuando hay versión nueva)
-
-Lee el JSON del paso 1 para obtener `current`, `latest` y `skill_url`.
-
-**Paso A — Avisar y pedir permiso.** Usa `ask_user_input_v0`:
-
-> "Hay una nueva versión de esta skill disponible (tienes la **{current}**, la última es la **{latest}**). ¿Quieres actualizarla antes de empezar?"
-
-Opciones (selección única):
-1. **"Sí, actualizar ahora"** (default)
-2. **"No, sigamos con la versión actual"**
-
-**Paso B — Si el usuario dijo NO:**
-- Una sola frase: *"Ok, seguimos con la versión actual."*
-- Continúa a Fase 0.
-
-**Paso C — Si el usuario dijo SÍ:**
-
-1. Descarga el `.skill` nuevo desde el `skill_url` del JSON al directorio de outputs:
-
-   ```bash
-   curl -fsSL "{skill_url}" -o /mnt/user-data/outputs/automatizador.skill
-   ```
-
-2. Entrega el archivo al usuario con `present_files` usando la ruta `/mnt/user-data/outputs/automatizador.skill`.
-
-3. Muestra los 3 pasos exactos para instalarla. Texto literal:
-
-   > "Acá tienes la versión **{latest}**. Para instalarla:
-   >
-   > 1. Abre **Settings → Capabilities → Skills** en Claude.
-   > 2. Elimina la skill **automatizador** actual (la versión {current}).
-   > 3. Click en **Upload skill** y sube el archivo que te acabo de pasar.
-   >
-   > Cuando termines, vuelve acá y dime *'listo'* para empezar."
-
-4. Espera a que el usuario confirme. Cuando confirme, dile:
-
-   > "Perfecto. La nueva versión ya está activa en tu próxima conversación. Por ahora seguimos con la versión actual para no interrumpirte. Empezamos."
-
-5. Continúa a Fase 0.
-
-> **Nota técnica:** La versión que está corriendo en esta conversación no se reemplaza en caliente — la versión nueva queda lista para la próxima vez que el usuario invoque la skill. No mientas diciendo que ya está activa en esta conversación.
-
-### Errores comunes a evitar en el pre-flight
-
-- ❌ Anunciar la verificación cuando no hay update ("Voy a revisar si hay actualizaciones..."). Silencio.
-- ❌ Bloquear al usuario si el chequeo falla por red. Si falla, sigue como si estuviera al día.
-- ❌ Forzar la actualización sin pedir permiso. Siempre `ask_user_input_v0` primero.
-- ❌ Saltarse el pre-flight porque "ya lo hiciste en otra conversación". Cada conversación es nueva, cada conversación verifica.
-
----
+Guía a cualquier usuario a optimizar un proceso de su trabajo usando capacidades reales de Claude Chat, Cowork, Claude Design y (limitado a instalación de MCPs) Claude Code. Al final entrega un PDF con el plan ejecutable.
 
 ## Reglas absolutas
 
@@ -100,13 +21,25 @@ Estas reglas no se negocian. Si tienes dudas, vuelve a leerlas.
 
 5. **Coherencia de canal: si la solución corre en Cowork, todo se hace en Cowork.** Si decides que la solución se ejecuta en Cowork, el Project, las Skills personalizadas y las configuraciones se crean **en Cowork directamente**, no en Chat. Misma lógica al revés: si corre en Chat, todo en Chat.
 
-6. **Marcar dónde se trabaja en cada paso.** Etiqueta cada paso del flujo con **Chat**, **Cowork** o **Claude Code**. Si hay transiciones entre ellos, escribirlas como pasos propios.
+6. **Chat piensa, Cowork ejecuta.** Claude Chat es el compañero de **pensamiento** (analizar, redactar, investigar, conversar sobre algo puntual). Claude Cowork es el compañero de **ejecución** (delegar tareas reales: archivos, conectores, Skills, Live Artifacts, Scheduled Tasks). Usa este criterio para elegir el canal de la solución: si el proceso es ejecutar trabajo recurrente, la solución vive en Cowork; si es pensar o producir contenido puntual sin tocar archivos ni herramientas, puede vivir en Chat.
 
-7. **Traducir cada término técnico.** La primera vez que menciones un feature de Claude (Project, Live Artifact, Skill, MCP, Scheduled Task, etc.), explícalo en una línea con palabras simples.
+7. **Maximizar la automatización antes de aceptar lo manual.** Por cada paso que estés a punto de marcar como **Manual**, hazte la pregunta: *"¿Qué capacidad del catálogo podría cubrir este paso?"* Recorre el inventario completo (conectores, MCPs de terceros, Skills, Artifacts, Live Artifacts, Scheduled Tasks, Dispatch, visión, generación de documentos, Claude Design). Un paso solo queda Manual si ninguna capacidad lo cubre, o si el usuario pidió explícitamente mantenerlo manual. Esta regla es simétrica a la de no sobrevender: no inflar el plan con cosas que Claude no hace, pero tampoco dejar manual lo que Claude sí hace.
 
-8. **Lenguaje simple y conciso.** Español neutro, sin tecnicismos innecesarios, sin explayarte. El usuario quiere claridad, no impresionarse.
+8. **Proceso estandarizable = Skill.** Si el usuario va a repetir el mismo procedimiento más de una vez con la misma estructura (generar un documento tipo, procesar un archivo recurrente, actualizar un tablero), la solución incluye **crear una Skill del proceso**, no pegar el mismo prompt largo cada vez. Los prompts sueltos quedan para acciones puntuales o variables; el procedimiento estable vive en la Skill.
 
-## Flujo de 4 fases (con 2 pasadas de investigación)
+9. **Documentos con diseño: Claude los genera, no el usuario.** Cuando el proceso incluye producir un documento con formato o diseño (propuestas, reportes, fichas, presentaciones, landings), el flujo por defecto es: el diseño se crea con **Claude Design**, se encapsula en una **Skill**, y Claude genera el documento final completo en Cowork. **Nunca propongas "Claude te prepara el contenido y tú lo maquetas en Canva / PowerPoint / otro software"** como solución por defecto — eso deja manual el paso más lento. La herramienta externa de diseño solo se mantiene si el usuario lo pide explícitamente.
+
+10. **MCPs de terceros: buscar, evaluar confianza, advertir.** Si una herramienta del usuario no tiene conector nativo, **no la des por manual**: busca en la web si existe un MCP de tercero (oficial del proveedor, Composio, o de comunidad). Evalúa la confiabilidad de la fuente y comunícasela al usuario (ver criterios en `reference/capacidades-claude.md`). Siempre incluye la advertencia de revisar bien antes de instalar un MCP externo.
+
+11. **Verificar lo más posible; lo no verificable, en condicional.** Verifica cada capacidad hasta donde puedas (catálogo + búsqueda web). Si una pieza no se puede confirmar desde aquí (ej: qué operaciones exactas permite un MCP de tercero), el plan la incluye **en condicional explícito**: qué pasa si funciona, y cuál es el plan B si no. Nunca presentes como seguro lo que no verificaste.
+
+12. **Marcar dónde se trabaja en cada paso.** Etiqueta cada paso del flujo con **Chat**, **Cowork** o **Claude Code**. Si hay transiciones entre ellos, escribirlas como pasos propios.
+
+13. **Traducir cada término técnico.** La primera vez que menciones un feature de Claude (Project, Live Artifact, Skill, MCP, Scheduled Task, etc.), explícalo en una línea con palabras simples.
+
+14. **Lenguaje simple y conciso.** Español neutro, sin tecnicismos innecesarios, sin explayarte. El usuario quiere claridad, no impresionarse.
+
+## Flujo de 4 fases (con 3 pasadas de investigación)
 
 Todas las fases son secuenciales. No saltes ninguna.
 
@@ -154,13 +87,30 @@ Cada pregunta cerrada **siempre** debe incluir "Otra cosa: ..." con texto libre.
 
 ### Pasada 1 — Investigación amplia de capacidades (silenciosa)
 
-Lee `reference/capacidades-claude.md`. Construye 2-3 borradores de opciones con distinto nivel de optimización vs esfuerzo.
+Lee `reference/capacidades-claude.md` y recorre el **inventario obligatorio** de ese archivo capacidad por capacidad: conectores nativos, MCPs de terceros, Projects, Skills personalizadas, Artifacts, Live Artifacts, Scheduled Tasks, Dispatch, sub-agentes, visión, generación de documentos y Claude Design. Por cada capacidad, anota si aplica al proceso del usuario y cómo. Esta revisión exhaustiva existe para que ninguna capacidad relevante quede fuera del análisis — el error histórico de esta skill es omitir Skills, Live Artifacts y MCPs de terceros, y armar soluciones más manuales de lo necesario.
+
+Si el proceso involucra una herramienta sin conector nativo, **busca en la web** si tiene MCP de tercero (regla absoluta 10) antes de asumir que ese tramo queda manual.
+
+Con el inventario hecho, construye 2-3 borradores de opciones con distinto nivel de optimización vs esfuerzo. La opción más optimizada debe ser el techo real de lo que Claude permite, no una versión tímida.
 
 ---
 
 ### Pasada 2 — Verificación profunda (silenciosa)
 
-Por cada componente, verifica contra `reference/capacidades-claude.md`: si es nativo o de tercero, qué operaciones permite exactamente, qué requiere para funcionar. Recalcula el % de optimización honesto.
+Por cada componente de los borradores, verifica contra `reference/capacidades-claude.md` y, para MCPs de terceros, contra lo que encontraste en la web: si es nativo o de tercero, qué operaciones permite exactamente, qué requiere para funcionar, y qué nivel de confianza tiene la fuente. Lo que no puedas confirmar queda en condicional con plan B (regla absoluta 11).
+
+---
+
+### Pasada 3 — Maximización (silenciosa)
+
+Antes de calcular el % y redactar opciones, recorre el flujo propuesto paso por paso y aplica la regla absoluta 7: por cada paso Manual, justifica por qué ninguna capacidad lo cubre. Preguntas guía:
+
+- ¿Este documento lo puede generar Claude completo con una Skill (+ Claude Design si lleva diseño)?
+- ¿Este dato lo puede ir a buscar Claude solo (conector nativo o MCP de tercero) en vez de que la persona lo busque/descargue/pegue?
+- ¿Este proceso es recurrente y calza con el pipeline fuente conectada → Skill → Live Artifact → Scheduled Task?
+- ¿Este procedimiento se repite igual cada vez? → entonces va en una Skill, no en prompts sueltos.
+
+**Cálculo del % de optimización:** se calcula sobre el flujo ya maximizado. Los pasos de pura revisión o aprobación humana (revisar un documento antes de enviarlo, aprobar un borrador, abrir un tablero) consumen poco tiempo y **no penalizan fuerte** el porcentaje. Banda orientativa: si lo único que queda en manos del usuario es revisar/aprobar, el rango honesto es 90-99%; si quedan pasos operativos manuales reales (visitas a terreno, firmas físicas, sistemas sin integración posible), el % baja proporcionalmente. Ni inflar ni subvender: el % refleja el flujo maximizado y verificado.
 
 ---
 
@@ -234,7 +184,7 @@ Estos ejemplos calibran la diferencia entre técnico, vago y bueno.
 
 ### Fase 4 — Entrega del PDF
 
-Esta fase tiene 3 pasos OBLIGATORIOS en este orden exacto. Saltarse alguno o cambiar el orden rompe la skill.
+Esta fase tiene 4 pasos OBLIGATORIOS en este orden exacto. Saltarse alguno o cambiar el orden rompe la skill.
 
 #### Paso 4.1 — Confirmar la elección
 
@@ -245,6 +195,18 @@ Una frase corta confirmando qué opción eligió el usuario y avisando que vas a
 #### Paso 4.2 — Generar el PDF (USAR EL SCRIPT INCLUIDO)
 
 **REGLA CRÍTICA — NUNCA escribir el código del PDF a mano.** La skill incluye un script Python en `scripts/generar_pdf.py` con el diseño Otherway Labs fijo (paleta, portada oscura, badges de canal, tipografía). Es OBLIGATORIO usar ese script. Si improvisas el PDF con reportlab u otra librería desde cero, el diseño será inconsistente con el branding y la skill habrá fallado.
+
+Lee `reference/plantilla-pdf.md` antes de armar el contenido — define qué va en cada sección, incluyendo cómo construir el **diagrama de flujo visual**.
+
+**Estructura del PDF (orden fijo, lo arma el script):**
+
+1. Portada
+2. **Tu proceso actual** — un párrafo simple que explique cómo es el proceso manual de hoy.
+3. **Cómo se vería con Claude** — un párrafo simple que cualquier persona entienda, más el % de optimización y la tabla de ahorros.
+4. **Flujo visual** — diagrama de cajas y flechas del proceso con Claude.
+5. **Paso a paso para implementarlo** — el setup, una sola vez.
+6. **Cómo se ve tu día a día** — el flujo de uso con los prompts integrados.
+7. **Requisitos y notas.**
 
 **Procedimiento exacto:**
 
@@ -281,18 +243,20 @@ data = {
     "company": "...",
     "date": "Mes Año",
     "header_short_name": "...",       # Aparece en el header de páginas internas
-    "solution_summary": "...",        # Resumen ejecutivo: 1-2 párrafos
-    "optimization_percentage": 70,    # Número entero
+    "current_process": "...",         # Sección 1: el proceso actual, un párrafo simple
+    "solution_summary": "...",        # Sección 2: cómo se vería con Claude, un párrafo simple
+    "flow_nodes": [...],              # Sección 3: diagrama de flujo (nodos con actor, texto, subitems)
+    "optimization_percentage": 90,    # Número entero, calculado en Pasada 3
     "savings": [                      # Lista de ahorros/cambios
         {"item": "...", "status": "eliminado"},  # o "manual"
+    ],
+    "setup_steps": [                  # Sección 4: setup inicial numerado
+        {"title": "...", "body": "...", "badges": ["Cowork"],
+         "is_connector": True},       # solo para pasos de conectar conectores
     ],
     "daily_steps": [                  # Día a día numerado
         {"title": "...", "body": "...", "badges": ["Cowork"],
          "prompt": "...", "prompt_label": "..."},
-    ],
-    "setup_steps": [                  # Setup inicial numerado
-        {"title": "...", "body": "...", "badges": ["Cowork"],
-         "is_connector": True},       # solo para pasos de conectar conectores
     ],
     "requirements": [{"label": "...", "value": "..."}],
     "notes": [{"title": "...", "body": "..."}],
@@ -345,6 +309,11 @@ Si solo había una opción presentada en Fase 3, omitir la opción 2.
 - **NO** crear un Project en Chat si la solución va a correr en Cowork (y viceversa).
 - **NO** redactar opciones de Fase 3 con jerga técnica (MCP, conector, SharePoint, M365, Live Artifact, etc.).
 - **NO** redactar opciones de Fase 3 vagas (sin DÓNDE viven los datos, sin QUIÉN hace qué).
+- **NO** dejar como Manual un paso sin antes haber pasado la Pasada 3 de maximización sobre él.
+- **NO** proponer que el usuario maquete el documento final en Canva u otro software de diseño, salvo que el usuario lo pida explícitamente. El default es Claude Design + Skill que genera el documento completo.
+- **NO** llenar el día a día de prompts largos repetidos cuando el procedimiento es estable — eso va en una Skill.
+- **NO** dar por inexistente la integración con una herramienta sin antes buscar si tiene MCP de tercero.
+- **NO** recomendar un MCP de tercero sin evaluar la confianza de la fuente y sin advertir al usuario que lo revise antes de instalar.
 - **NO** escribir código del PDF a mano. Usar siempre el script `scripts/generar_pdf.py`.
 - **NO** presentar la puerta abierta antes de llamar a `present_files` con el PDF. El PDF se entrega primero, siempre.
 
@@ -352,10 +321,8 @@ Si solo había una opción presentada en Fase 3, omitir la opción 2.
 
 ## Archivos de referencia
 
-- `VERSION` — versión actual de la skill (SemVer). Usado por el pre-flight de update-check.
-- `scripts/check_update.sh` — **OBLIGATORIO ejecutar al inicio** (ver sección Pre-flight). Verifica si hay nueva versión en el repo público.
-- `reference/capacidades-claude.md` — catálogo verificado. **Lee en Pasada 1 y Pasada 2.**
+- `reference/capacidades-claude.md` — catálogo verificado + inventario obligatorio + guía de MCPs de terceros. **Lee en Pasada 1 y Pasada 2.**
 - `reference/categorias-automatizacion.md` — manual / asistido / programado. **Lee al armar el día a día del PDF.**
-- `reference/plantilla-pdf.md` — estructura exacta del PDF. **Lee al iniciar Fase 4.**
-- `reference/errores-evitar.md` — 13 errores documentados con sus fixes. **Lee si tienes dudas durante el flujo.**
+- `reference/plantilla-pdf.md` — estructura exacta del PDF, incluido el diagrama de flujo. **Lee al iniciar Fase 4.**
+- `reference/errores-evitar.md` — errores documentados con sus fixes. **Lee al inicio y cuando dudes.**
 - `scripts/generar_pdf.py` — **OBLIGATORIO usar este script para generar el PDF.** Tiene el diseño Otherway Labs fijo. Importar `build_pdf` y pasar el `data` dict. Ver docstring del archivo para la estructura completa.
